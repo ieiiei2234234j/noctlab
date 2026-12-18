@@ -1,11 +1,12 @@
 import crypto from 'node:crypto';
 import express from 'express';
+import path from 'node:path';
 
 const app = express();
 app.use(express.json());
 
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
-const ADMIN_TG_ID = Number(process.env.ADMIN_TG_ID || 0);
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '9163188322:AAHzuqQ0MmSoqr5gaqeYoj6P2WJCZJkTP-E';
+const ADMIN_TG_ID = Number(process.env.ADMIN_TG_ID || 6276597458);
 const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL || '';
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 
@@ -103,8 +104,12 @@ app.post('/api/admin/check', requireTelegramUser, async (req, res) => {
   return res.json({ ok: true, codeFull: `NC-${digits}`, exists: Boolean(ownerTgId), ownerTgId });
 });
 
-(process.env.VERCEL !== '1') {
-  app.use(express.static('public'));
+app.use(express.static(path.join(process.cwd(), 'public')));
+app.get('/', (req, res) => {
+  res.sendFile(path.join(process.cwd(), 'public', 'index.html'));
+});
+
+if (process.env.VERCEL !== '1') {
   app.listen(Number(process.env.PORT || 3000), () => console.log('Server running on http://localhost:3000'));
 }
 
