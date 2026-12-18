@@ -103,7 +103,7 @@ app.post('/api/admin/check', requireTelegramUser, async (req, res) => {
   return res.json({ ok: true, codeFull: `NC-${digits}`, exists: Boolean(ownerTgId), ownerTgId });
 });
 
-if (process.env.VERCEL !== '1') {
+(process.env.VERCEL !== '1') {
   app.use(express.static('public'));
   app.listen(Number(process.env.PORT || 3000), () => console.log('Server running on http://localhost:3000'));
 }
