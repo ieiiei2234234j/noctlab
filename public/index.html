@@ -2000,6 +2000,11 @@
     padding-top: calc(var(--noct-safe-top) + var(--noct-tg-bar));
     padding-bottom: var(--noct-safe-bottom);
   }
+  #dock-nav,
+.dock-nav {
+  margin-bottom: 0 !important;
+  padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+}
 </style>
 <script>
   (function () {
