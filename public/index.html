@@ -2636,7 +2636,46 @@
         if (notify) showToast('Не удалось загрузить Google Таблицу');
       }
     }
+let noctPushTimer = null;
 
+async function noctPushCatalogToServer(payload = {}) {
+  try {
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const initData = tg && tg.initData ? tg.initData : '';
+    const res = await fetch('/api/catalog', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(initData ? { 'x-telegram-init-data': initData } : {})
+      },
+      body: JSON.stringify({
+        initData,
+        items: Array.isArray(payload.items) ? payload.items : items,
+        spots: Array.isArray(payload.spots)
+          ? payload.spots
+          : (typeof spots !== 'undefined' ? spots : undefined)
+      })
+    });
+    if (!res.ok) return null;
+    const saved = await res.json();
+    if (saved && saved.version && typeof noctCatalogVersion !== 'undefined') {
+      noctCatalogVersion = Number(saved.version);
+    }
+    return saved;
+  } catch (_) {
+    return null;
+  }
+}
+
+function noctScheduleCatalogPush(delay = 350, payload = {}) {
+  if (noctPushTimer) clearTimeout(noctPushTimer);
+  noctPushTimer = setTimeout(() => {
+    noctPushCatalogToServer(payload);
+  }, delay);
+}
+
+window.noctPushCatalogToServer = noctPushCatalogToServer;
+window.noctScheduleCatalogPush = noctScheduleCatalogPush;
     async function pushStockToGoogleSheets(reason = 'sync') {
       const statusEl = document.getElementById('sheets-sync-status');
       if (!GOOGLE_SHEETS_API_URL) return;
@@ -2975,9 +3014,12 @@ cardFullCode = /^\d{4}$/.test(cardDigits) ? `NC-${cardDigits}` : 'NC-----';
     }
 
     function saveTestItems() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
-      catch (_) { showToast('Память заполнена — используйте ссылку или фото меньше'); }
-    }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+  catch (_) { showToast('Память заполнена — используйте ссылку или фото меньше'); }
+  if (typeof window.noctScheduleCatalogPush === 'function') {
+    window.noctScheduleCatalogPush(350, { items });
+  }
+}
 
     function loadSpots() {
       try {
@@ -2990,9 +3032,12 @@ cardFullCode = /^\d{4}$/.test(cardDigits) ? `NC-${cardDigits}` : 'NC-----';
     }
 
     function saveSpots() {
-      try { localStorage.setItem(SPOTS_STORAGE_KEY, JSON.stringify(spots)); }
-      catch (_) { showToast('Память заполнена — используйте ссылку или фото меньше'); }
-    }
+  try { localStorage.setItem(SPOTS_STORAGE_KEY, JSON.stringify(spots)); }
+  catch (_) { showToast('Память заполнена — используйте ссылку или фото меньше'); }
+  if (typeof window.noctScheduleCatalogPush === 'function') {
+    window.noctScheduleCatalogPush(350, { spots });
+  }
+}
 
     let items = loadTestItems();
     let spots = loadSpots();
