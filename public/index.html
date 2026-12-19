@@ -3206,7 +3206,7 @@ function noctApplyCardPassState() {
   const qrText = placed ? noctBuildQrPayload(active) : '';
 
   cardDigits = codeNum;
-  cardFullCode = placed ? `NC-${codeNum}` : 'NC-----';
+  cardFullCode = placed ? `NC-${codeNum}` : 'Оформите заказ';
 
   if (window.NoctCard && typeof window.NoctCard.update === 'function') {
     window.NoctCard.update({
