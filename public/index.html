@@ -3193,6 +3193,67 @@ cardFullCode = /^\d{4}$/.test(cardDigits) ? `NC-${cardDigits}` : 'NC-----';
       }
       renderAdminIssueLookup();
     }
+    function noctBuildQrPayload(pass) {
+  if (!pass) return '';
+  const seed = noctGetUserSeed();
+  return `NOCT:NC-${pass.code}:U-${seed}:ORD-${pass.orderId}`;
+}
+
+function noctApplyCardPassState() {
+  const active = noctGetActiveOrderPass();
+  const placed = Boolean(active);
+  const codeNum = placed ? active.code : '----';
+  const qrText = placed ? noctBuildQrPayload(active) : '';
+
+  cardDigits = codeNum;
+  cardFullCode = placed ? `NC-${codeNum}` : 'NC-----';
+
+  if (window.NoctCard && typeof window.NoctCard.update === 'function') {
+    window.NoctCard.update({
+      hasOrder: placed,
+      codeNum,
+      qrText
+    });
+  }
+
+  const bigDigits = document.getElementById('ncBigDigits');
+  const bigQr = document.getElementById('ncBigQr');
+  if (bigDigits) {
+    bigDigits.textContent = placed ? codeNum : 'Нет заказа';
+  }
+  if (bigQr) {
+    bigQr.style.display = placed ? '' : 'none';
+  }
+}
+
+window.noctMarkOrderPlaced = function (orderMeta = {}) {
+  const orderId = String(orderMeta.orderId || orderMeta.id || Date.now());
+  const code = noctGenerateUniqueOrderCode(orderId);
+  const pass = {
+    orderId,
+    code,
+    createdAt: Date.now()
+  };
+
+  localStorage.setItem('noct_order_placed', '1');
+  localStorage.setItem('noct_active_order_pass', JSON.stringify(pass));
+  try {
+    localStorage.setItem(CARD_CODE_KEY, code);
+    const history = JSON.parse(localStorage.getItem('noct_order_history') || '[]');
+    history.unshift(pass);
+    localStorage.setItem('noct_order_history', JSON.stringify(history.slice(0, 50)));
+  } catch (_) {}
+
+  noctApplyCardPassState();
+  if (typeof syncNoctCardState === 'function') syncNoctCardState();
+};
+
+window.noctClearOrderPass = function () {
+  localStorage.removeItem('noct_order_placed');
+  localStorage.removeItem('noct_active_order_pass');
+  noctApplyCardPassState();
+  if (typeof syncNoctCardState === 'function') syncNoctCardState();
+};
 
     function getLoyaltyTier() {
       if (deliveredSpentByn >= 150) return { name: 'Lab VIP', rate: 0.12, ratePct: 12, nextName: null, nextAt: 150, progress: 100 };
