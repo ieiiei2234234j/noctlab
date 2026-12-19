@@ -3426,17 +3426,26 @@ window.noctClearOrderPass = function () {
 
       // У клиента нет кнопки подтверждения забора — только напоминание!
       // У админа/курьера есть кнопки подтвердить выдачу и неявку.
-      const actionsHtml = isPending
-        ? (isOwner ? `
-            <button type="button" class="btn-tg-blue cta-shine jelly-btn" onclick="settleOrderDelivered()">Подтвердить выдачу (+${o.heldPoints} б. и статус)</button>
-            <button type="button" class="btn-complete-order glass-btn jelly-btn" onclick="hapticTap('light'); closeOrderSuccessModal()">Оставить напоминание на экране</button>
-            <button type="button" class="btn-noshow-order jelly-btn" onclick="markOrderNoShow()">Клиент не пришёл (сжечь холд)</button>
-          ` : `
-            <div class="client-pickup-reminder">
-              <strong>Напоминание о заборе заказа:</strong> подойдите на точку <strong>${escapeHtml(o.spotTitle)}</strong> к <strong>${escapeHtml(o.slotTime)}</strong> и назовите курьеру 4 цифры <strong>${escapeHtml(cardDigits)}</strong>. Подтверждение о получении проставит курьер/админ, после чего баллы перейдут на ваш баланс.
-            </div>
-            <button type="button" class="btn-tg-blue cta-shine jelly-btn" onclick="hapticTap('light'); closeOrderSuccessModal()">Понятно — оставить напоминание</button>
-          `)
+      const canManageOrder = Boolean(
+  window.isAdmin ||
+  (typeof isAdmin !== 'undefined' && isAdmin) ||
+  (typeof currentUserRole !== 'undefined' && (currentUserRole === 'admin' || currentUserRole === 'courier'))
+);
+
+const actionsHtml = isPending
+  ? (canManageOrder ? `
+      <button type="button" class="btn-tg-blue cta-shine jelly-btn" onclick="settleOrderDelivered()">Подтвердить выдачу (+${o.heldPoints} б. и статус)</button>
+      <button type="button" class="btn-complete-order glass-btn jelly-btn" onclick="hapticTap('light'); closeOrderSuccessModal()">Оставить напоминание на экране</button>
+      <button type="button" class="btn-noshow-order jelly-btn" onclick="markOrderNoShow()">Клиент не пришёл (сжечь холд)</button>
+    ` : `
+      <div class="client-pickup-reminder">
+        <strong>Памятка по получению:</strong>
+        <div>Подойдите на точку <strong>${escapeHtml(o.spotTitle || '')}</strong> ко времени <strong>${escapeHtml(o.slotTime || '')}</strong>.</div>
+        <div>Назовите курьеру/админу 4 цифры <strong>${escapeHtml(o.code || cardFullCode || '')}</strong> или покажите QR.</div>
+        <div>Баллы в холде начислятся автоматически после подтверждения выдачи админом.</div>
+      </div>
+      <button type="button" class="btn-tg-blue cta-shine jelly-btn" onclick="hapticTap('light'); closeOrderSuccessModal()">Понятно — оставить на экране</button>
+    `)
         : `
             ${isDelivered ? `
               <div class="client-pickup-reminder" style="border-color: rgba(56, 217, 137, 0.45); background: rgba(56, 217, 137, 0.1);">
