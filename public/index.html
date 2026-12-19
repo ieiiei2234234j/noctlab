@@ -5693,5 +5693,41 @@
     // Сразу запускаем экран 18+ -> Инструкция без стартовой анимации
     initEntryGates();
   </script>
+  <script>
+(function () {
+  function applyAdminDockState(isAdmin) {
+    const dock = document.getElementById('dock-nav') || document.querySelector('.dock-nav');
+    const adminBtn = document.getElementById('admin-tab-btn');
+    const allowed = Boolean(isAdmin);
+
+    if (dock) {
+      dock.classList.toggle('is-admin', allowed);
+    }
+    if (adminBtn) {
+      adminBtn.classList.toggle('hidden', !allowed);
+      adminBtn.style.removeProperty('display');
+    }
+  }
+
+  window.applyAdminDockState = applyAdminDockState;
+  applyAdminDockState(false);
+
+  const initData = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp.initData : '';
+  if (!initData) return;
+
+  fetch('/api/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData })
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (!data) return;
+      const isAdmin = Boolean(data.isAdmin ?? data.admin);
+      applyAdminDockState(isAdmin);
+    })
+    .catch(() => {});
+})();
+</script>
 </body>
 </html>
