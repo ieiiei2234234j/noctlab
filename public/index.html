@@ -1952,6 +1952,23 @@
     .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
 
     .hidden { display: none !important; }
+    .dock-btn.owner-only.hidden {
+  display: none !important;
+}
+
+.dock-nav.is-admin .dock-btn {
+  padding: 8px 6px;
+  font-size: 11px;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.dock-nav.is-admin .dock-btn span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style id="noct-safe-area-fix">
