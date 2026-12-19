@@ -2752,17 +2752,53 @@
     const CARD_CODE_KEY = 'noctlab_card_code_v1';
     const AGE_OK_KEY = 'noctlab_age18_ok_v1';
 
-    function loadOrCreateCardDigits() {
-      try {
-        const saved = localStorage.getItem(CARD_CODE_KEY);
-        if (saved && /^\d{4}$/.test(saved)) return saved;
-        localStorage.setItem(CARD_CODE_KEY, '4829');
-      } catch (_) {}
-      return '4829';
-    }
+    function noctGetUserSeed() {
+  const tgUser = window.Telegram && window.Telegram.WebApp
+    ? window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user
+    : null;
+  if (tgUser && tgUser.id) return String(tgUser.id);
+  let fallback = localStorage.getItem('noct_anon_seed');
+  if (!fallback) {
+    fallback = String(Date.now()) + '_' + String(Math.floor(Math.random() * 1e6));
+    localStorage.setItem('noct_anon_seed', fallback);
+  }
+  return fallback;
+}
 
-    const cardDigits = loadOrCreateCardDigits();
-    const cardFullCode = `NC-${cardDigits}`;
+function noctHasPlacedOrder() {
+  return localStorage.getItem('noct_order_placed') === '1';
+}
+
+function noctGenerateUniqueOrderCode(orderId) {
+  const seed = noctGetUserSeed();
+  const nonce = `${orderId || Date.now()}_${crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}_${performance.now()}`;
+  let hash = 2166136261;
+  const raw = `${seed}:${nonce}`;
+  for (let i = 0; i < raw.length; i++) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return String((Math.abs(hash) % 9000) + 1000);
+}
+
+function noctGetActiveOrderPass() {
+  if (!noctHasPlacedOrder()) return null;
+  try {
+    const raw = localStorage.getItem('noct_active_order_pass');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && /^\d{4}$/.test(parsed.code)) return parsed;
+  } catch (_) {}
+  return null;
+}
+
+function loadOrCreateCardDigits() {
+  const active = noctGetActiveOrderPass();
+  return active ? active.code : '----';
+}
+
+cardDigits = loadOrCreateCardDigits();
+cardFullCode = /^\d{4}$/.test(cardDigits) ? `NC-${cardDigits}` : 'NC-----';
 
     function openAgeGate() {
       const el = document.getElementById('age-gate-overlay');
