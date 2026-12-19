@@ -4775,7 +4775,12 @@ window.noctClearOrderPass = function () {
         status: 'pending',
         items: orderItems
       };
-
+if (typeof window.noctMarkOrderPlaced === 'function') {
+  window.noctMarkOrderPlaced({
+    orderId: lastConfirmedOrder?.id || lastConfirmedOrder?.orderId || Date.now()
+  });
+  lastConfirmedOrder.code = cardFullCode;
+}
       reminderDismissed = false;
       bag = [];
       checkoutStep = 1;
@@ -5842,6 +5847,7 @@ window.noctClearOrderPass = function () {
 
   window.applyAdminDockState = applyAdminDockState;
   applyAdminDockState(false);
+  if (typeof noctApplyCardPassState === 'function') noctApplyCardPassState();
 
   const initData = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp.initData : '';
   if (!initData) return;
