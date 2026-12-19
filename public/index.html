@@ -1955,6 +1955,17 @@
     .dock-btn.owner-only.hidden {
   display: none !important;
 }
+    #admin-tab-btn.hidden,
+.dock-nav:not(.is-admin) .dock-btn.hidden,
+.dock-nav:not(.is-admin) .owner-only {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex: 0 0 0px !important;
+}
 
 .dock-nav.is-admin .dock-btn {
   padding: 8px 6px;
@@ -1976,6 +1987,16 @@
 .dock-nav:not(.is-admin) .dock-btn:not(.hidden) {
   flex: 1 1 0;
   min-width: 0;
+}
+    #dock-nav:not(.is-admin) {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+#dock-nav:not(.is-admin) .dock-btn:not(.hidden) {
+  width: 100% !important;
+  min-width: 0 !important;
 }
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
