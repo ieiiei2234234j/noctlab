@@ -1969,6 +1969,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+    .dock-nav:not(.is-admin) {
+  gap: 6px;
+}
+
+.dock-nav:not(.is-admin) .dock-btn:not(.hidden) {
+  flex: 1 1 0;
+  min-width: 0;
+}
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style id="noct-safe-area-fix">
