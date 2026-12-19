@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const ADMIN_IDS = new Set(
@@ -20,7 +20,11 @@ const ADMIN_IDS = new Set(
 // Временное хранилище (при холодном старте Vercel сбрасывается — под Redis заменим эти Map)
 const ordersByCode = new Map(); // 'NC-48291' -> order
 const userOrders = new Map();   // tgUserId -> [codes]
-
+let noctCatalogState = {
+  version: Date.now(),
+  items: null,
+  spots: null
+};
 function verifyTelegramInitData(initData) {
   if (!initData || !BOT_TOKEN) return null;
   const params = new URLSearchParams(initData);
@@ -163,7 +167,24 @@ app.post('/api/admin/orders/:code/complete', requireTgUser, requireAdmin, (req, 
   order.completedAt = Date.now();
   res.json({ ok: true, order });
 });
+app.get('/api/catalog', (req, res) => {
+  const since = Number(req.query.since || 0);
+  if (since && since === noctCatalogState.version) {
+    return res.json({ unchanged: true, version: noctCatalogState.version });
+  }
+  return res.json(noctCatalogState);
+});
 
+const handleCatalogSave = (req, res) => {
+  const { items, spots } = req.body || {};
+  if (Array.isArray(items)) noctCatalogState.items = items;
+  if (Array.isArray(spots)) noctCatalogState.spots = spots;
+  noctCatalogState.version = Date.now();
+  return res.json(noctCatalogState);
+};
+
+app.put('/api/catalog', requireTgUser, requireAdmin, handleCatalogSave);
+app.post('/api/catalog', requireTgUser, requireAdmin, handleCatalogSave);
 // Статика для локального запуска (на Vercel роутинг идёт через vercel.json + api/index.js)
 app.use(express.static(path.join(__dirname, 'public')));
 
