@@ -5857,7 +5857,56 @@ if (typeof window.noctMarkOrderPlaced === 'function') {
   window.applyAdminDockState = applyAdminDockState;
   applyAdminDockState(false);
   if (typeof noctApplyCardPassState === 'function') noctApplyCardPassState();
+let noctCatalogVersion = 0;
+let noctCatalogSyncTimer = null;
 
+async function noctSyncCatalogFromServer(force = false) {
+  try {
+    const url = force
+      ? `/api/catalog?t=${Date.now()}`
+      : `/api/catalog?since=${encodeURIComponent(noctCatalogVersion)}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || data.unchanged) return;
+
+    const nextVersion = Number(data.version || data.updatedAt || 0);
+    if (!force && nextVersion && nextVersion === noctCatalogVersion) return;
+    if (nextVersion) noctCatalogVersion = nextVersion;
+
+    if (Array.isArray(data.items)) {
+      items = data.items;
+      if (typeof saveTestItems === 'function') saveTestItems();
+    }
+    if (Array.isArray(data.spots)) {
+      spots = data.spots;
+    }
+
+    if (typeof renderShop === 'function') renderShop();
+    if (typeof renderBag === 'function') renderBag();
+    if (typeof renderStageQuests === 'function') renderStageQuests();
+    if (typeof renderAdminIssueLookup === 'function') renderAdminIssueLookup();
+  } catch (_) {}
+}
+
+function noctStartCatalogPolling() {
+  if (noctCatalogSyncTimer) clearInterval(noctCatalogSyncTimer);
+  noctSyncCatalogFromServer(true);
+  noctCatalogSyncTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      noctSyncCatalogFromServer(false);
+    }
+  }, 6000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      noctSyncCatalogFromServer(true);
+    }
+  });
+}
+
+window.noctSyncCatalogFromServer = noctSyncCatalogFromServer;
+noctStartCatalogPolling();
   const initData = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp.initData : '';
   if (!initData) return;
 
