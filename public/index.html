@@ -2032,57 +2032,6 @@
     window.addEventListener('resize', syncInsets);
   })();
 </script>
-  (function () {
-    const tg = window.Telegram?.WebApp;
-    if (!tg) return;
-
-    function syncInsets() {
-      const root = document.documentElement;
-      const envTop = parseFloat(
-        getComputedStyle(root).getPropertyValue('--sat') || '0'
-      ) || 0;
-
-      const tgSafeTop = Number(tg.safeAreaInset?.top || 0);
-      const tgContentTop = Number(tg.contentSafeAreaInset?.top || 0);
-      const tgSafeBottom = Number(tg.safeAreaInset?.bottom || 0);
-      const tgContentBottom = Number(tg.contentSafeAreaInset?.bottom || 0);
-
-      // В fullscreen на iPhone даём запас минимум под Dynamic Island/статус-бар + строку кнопок Telegram
-      const isFull = Boolean(tg.isFullscreen);
-      const topInset = Math.max(envTop, tgSafeTop, isFull ? 54 : 0);
-      const tgBar = Math.max(tgContentTop, isFull ? 50 : 0);
-      const bottomInset = Math.max(tgSafeBottom, tgContentBottom, 16);
-
-      root.style.setProperty('--noct-safe-top', `${Math.round(topInset)}px`);
-      root.style.setProperty('--noct-tg-bar', `${Math.round(tgBar)}px`);
-      root.style.setProperty('--noct-safe-bottom', `${Math.round(bottomInset)}px`);
-    }
-
-    function applyFullscreen() {
-      try { tg.ready(); } catch {}
-      try { tg.expand(); } catch {}
-      if (typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
-        try { tg.requestFullscreen(); } catch {}
-      }
-      if (typeof tg.disableVerticalSwipes === 'function') {
-        try { tg.disableVerticalSwipes(); } catch {}
-      }
-      try {
-        tg.setHeaderColor('#0b0b0d');
-        tg.setBackgroundColor('#0b0b0d');
-      } catch {}
-      syncInsets();
-    }
-
-    applyFullscreen();
-    tg.onEvent?.('fullscreenChanged', syncInsets);
-    tg.onEvent?.('safeAreaChanged', syncInsets);
-    tg.onEvent?.('contentSafeAreaChanged', syncInsets);
-    window.addEventListener('resize', syncInsets);
-    document.addEventListener('DOMContentLoaded', applyFullscreen, { once: true });
-    window.addEventListener('load', applyFullscreen, { once: true });
-  })();
-</script>
 </head>
 <body>
   <!-- ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО ТОЧКИ САМОВЫВОЗА -->
